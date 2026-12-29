@@ -40,9 +40,9 @@
     --web-soft: #e0f2fe;
     --field: #059669;
     --field-soft: #ecfdf5;
-    --rt-red: #c81e1e;
-    --rt-blue: #1d4ed8;
-    --rt-mark: rgba(253, 224, 71, 0.55);
+    --rt-red: #b91c1c;
+    --rt-blue: #1e40af;
+    --rt-mark: rgba(253, 224, 71, 0.40);
     --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
     --radius: 12px;
     --radius-sm: 8px;
@@ -918,37 +918,40 @@
   }
 
   .rich-body h2 {
-    font-size: 17.5px;
+    font-size: 16.5px;
     font-weight: 800;
-    margin: 22px 0 10px;
-    padding-bottom: 5px;
-    border-bottom: 1px solid var(--border);
-    color: var(--accent);
+    margin: 26px 0 12px;
+    padding: 7px 12px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+    color: #0f3d39;
     line-height: 1.45;
     scroll-margin-top: 16px;
   }
 
   .rich-body h3 {
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 700;
-    margin: 16px 0 6px;
-    padding-left: 10px;
-    border-left: 3px solid var(--accent);
+    margin: 18px 0 8px;
+    padding-left: 9px;
+    border-left: 3px solid var(--accent-border);
+    color: var(--ink);
     line-height: 1.5;
   }
 
   .rich-body > :first-child { margin-top: 0; }
-  .rich-body p { margin: 0 0 10px; }
-  .rich-body ul { margin: 4px 0 12px; padding-left: 20px; }
-  .rich-body li { margin: 4px 0; }
-  .rich-body li::marker { color: var(--accent); }
-  .rich-body hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+  .rich-body p { margin: 0 0 12px; }
+  .rich-body ul { margin: 6px 0 14px; padding-left: 20px; }
+  .rich-body li { margin: 7px 0; line-height: 1.85; }
+  .rich-body li::marker { color: #94a3b8; }
+  .rich-body hr { border: none; border-top: 1px solid var(--border-light); margin: 20px 0; }
   .rich-body strong { font-weight: 700; }
 
   .rt-red { color: var(--rt-red); font-weight: 700; }
   .rt-blue { color: var(--rt-blue); font-weight: 700; }
   .rt-mark {
-    background: linear-gradient(transparent 55%, var(--rt-mark) 55%);
+    background: linear-gradient(transparent 58%, var(--rt-mark) 58%);
     padding: 0 2px;
     border-radius: 2px;
   }
@@ -963,27 +966,33 @@
     border-radius: 3px;
   }
   .rt-link:hover { background: #d2ece6; }
-  .rt-link-missing {
-    color: var(--ink-muted);
-    background: transparent;
-    border-bottom: 1px dashed var(--ink-muted);
-    font-weight: 500;
-  }
 
+  .rt-ts-wrap {
+    white-space: nowrap;
+  }
   .rt-ts {
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    padding: 0 6px;
+    padding: 0 5px;
+    margin: 0 1px;
     border-radius: 4px;
-    background: var(--yt-soft);
-    color: var(--yt);
-    font-size: 13px;
-    font-weight: 700;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    color: var(--ink-sub);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.55;
     font-variant-numeric: tabular-nums;
     vertical-align: baseline;
+    white-space: nowrap;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
   }
-  .rt-ts:hover { background: #fee2e2; }
+  .rt-ts:hover {
+    background: var(--yt-soft);
+    border-color: #fecaca;
+    color: var(--yt);
+  }
 
   /* Reader Images */
   .reader-images {
@@ -1771,41 +1780,9 @@
     .filter-bar { padding: 10px 12px 8px; }
     .gallery-scroll { padding: 12px 12px 32px; }
     .card-grid { grid-template-columns: 1fr; gap: 10px; }
-    .note-card.has-cover {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 98px;
-      align-items: start;
-    }
-    .note-card.has-cover .card-body {
-      grid-column: 1;
-      grid-row: 1;
-      padding: 11px 8px 10px 12px;
-      gap: 6px;
-    }
-    .note-card.has-cover .card-cover {
-      grid-column: 2;
-      grid-row: 1;
-      width: 88px;
-      height: 58px;
-      aspect-ratio: auto;
-      margin: 12px 10px 10px 0;
-      border-radius: 8px;
-      align-self: center;
-    }
-    .note-card.has-cover .card-cover-play-btn {
-      width: 28px;
-      height: 28px;
-    }
-    .note-card.has-cover .card-cover-play-btn svg {
-      width: 13px;
-      height: 13px;
-    }
-    .note-card.has-cover .card-reorder-bar {
-      grid-column: 1 / -1;
-    }
-    .card-body { padding: 11px 12px 10px; gap: 6px; }
-    .card-title { font-size: 14.5px; }
-    .card-excerpt { font-size: 12.5px; -webkit-line-clamp: 1; }
+    .card-body { padding: 12px 13px 11px; gap: 6px; }
+    .card-title { font-size: 15px; }
+    .card-excerpt { font-size: 12.5px; -webkit-line-clamp: 2; }
     .subbar { padding: 7px 10px; flex-wrap: wrap; }
     .subbar .btn { height: 32px; padding: 0 9px; font-size: 12.5px; }
     .detail-scroll { padding: 12px 12px 44px; }
@@ -3136,10 +3113,11 @@
     });
 
     if (enableTimestamps) {
-      work = work.replace(/(?<![\d:])(\d{1,2}):([0-5]\d)(?::([0-5]\d))?(?!\d)/g, (m, a, b, c) => {
+      work = work.replace(/([（(]\s*)?(?<![\d:])(\d{1,2}):([0-5]\d)(?::([0-5]\d))?(?!\d)(\s*[）)])?/g, (m, openP, a, b, c, closeP) => {
         const sec = c !== undefined ? Number(a) * 3600 + Number(b) * 60 + Number(c) : Number(a) * 60 + Number(b);
+        const label = c !== undefined ? `${a}:${b}:${c}` : `${a}:${b}`;
         const idx = tokens.length;
-        tokens.push({ type: "ts", label: m, sec });
+        tokens.push({ type: "ts", label, sec, openP: openP || "", closeP: closeP || "" });
         return `\u0000TOK${idx}\u0000`;
       });
     }
@@ -3158,13 +3136,16 @@
       const tok = tokens[Number(n)];
       if (!tok) return "";
       if (tok.type === "ts") {
-        return `<button type="button" class="rt-ts" data-yt-seek="${tok.sec}" title="この位置から再生">▶ ${escapeHtml(tok.label)}</button>`;
+        const btn = `<button type="button" class="rt-ts" data-yt-seek="${tok.sec}" title="この位置から再生">▶ ${escapeHtml(tok.label)}</button>`;
+        return (tok.openP || tok.closeP)
+          ? `<span class="rt-ts-wrap">${escapeHtml(tok.openP.trim())}${btn}${escapeHtml(tok.closeP.trim())}</span>`
+          : btn;
       }
       const matched = findEntryByTitle(tok.target);
       if (matched) {
         return `<button type="button" class="rt-link" data-jump-id="${escapeHtml(matched.id)}">${escapeHtml(tok.label)}</button>`;
       }
-      return `<button type="button" class="rt-link rt-link-missing" data-create-title="${escapeHtml(tok.target)}">${escapeHtml(tok.label)}</button>`;
+      return escapeHtml(tok.label);
     });
 
     return s;
@@ -3428,40 +3409,9 @@
         });
       }
 
-      const yt = parseYouTubeUrl(entry.sourceUrl);
-      const firstImg = Array.isArray(entry.images) && entry.images.length > 0 ? entry.images[0] : "";
-
-      if (yt) {
-        card.classList.add("has-cover");
-        const cov = document.createElement("div");
-        cov.className = "card-cover";
-        const img = document.createElement("img");
-        img.src = yt.thumb;
-        img.alt = entry.title;
-        img.width = 480;
-        img.height = 270;
-        img.loading = "lazy";
-        img.onerror = () => { cov.remove(); };
-        cov.appendChild(img);
-        cov.insertAdjacentHTML("beforeend", `<div class="card-cover-play"><span class="card-cover-play-btn"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></div>`);
-        card.appendChild(cov);
-      } else if (firstImg) {
-        card.classList.add("has-cover");
-        const cov = document.createElement("div");
-        cov.className = "card-cover";
-        const img = document.createElement("img");
-        img.src = firstImg;
-        img.alt = entry.title;
-        img.width = 480;
-        img.height = 270;
-        img.loading = "lazy";
-        cov.appendChild(img);
-        card.appendChild(cov);
-      } else {
-        const strip = document.createElement("div");
-        strip.className = `card-accent-strip src-${entry.sourceType}`;
-        card.appendChild(strip);
-      }
+      const strip = document.createElement("div");
+      strip.className = `card-accent-strip src-${entry.sourceType}`;
+      card.appendChild(strip);
 
       const body = document.createElement("div");
       body.className = "card-body";
@@ -4205,7 +4155,9 @@
       `- カテゴリ は次から1つ選択: ${cats}`,
       "- ステータス は次から1つ選択: 理念・軸 / 試したい / 実践中 / 定番",
       "- 出典種別 は次から1つ選択: YouTube / 電子書籍 / Web / 研修・現場",
-      "- 【要点】内は ## 見出し、- 箇条書き、**太字**、!!赤!!、@@青@@、==マーカー==、[[関連ノート名]] を使い、現場ですぐ使える具体度でまとめる（YouTubeの重要箇所にはタイムスタンプ（例: 03:45）を添える）",
+      "- 【要点】内は ## 見出しと - 箇条書きで整理し、現場ですぐ使える具体度でまとめる",
+      "- 装飾（**太字**・!!赤!!・==マーカー==）は1ノートにつき本当に大事な2〜3箇所だけに絞る（未作成の [[リンク]] は付けない）",
+      "- YouTubeのタイムスタンプ（例: 03:45）は毎行に付けず、見返したい大きな区切りや要所（1〜3箇所）だけに添える",
       "- 実践ログがあれば【実践ログ】に「YYYY-MM-DD: 内容」の形式で記載する（なければ省略可）",
       "",
       "【出力形式】",
