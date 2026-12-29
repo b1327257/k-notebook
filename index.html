@@ -2198,6 +2198,7 @@
   const LS_FB_AUTH = "kyoshoku_note_fb_auth";
   const LS_FB_META = "kyoshoku_note_fb_meta";
   const LS_PENDING_DELETES = "kyoshoku_note_pending_deletes";
+  const LS_TOMBSTONES = "kyoshoku_note_tombstones";
   const LS_CACHE_ENTRIES = "kyoshoku_note_cache_entries";
   const LS_CACHE_CATS = "kyoshoku_note_cache_cats";
   const LS_SORT_BY = "kyoshoku_note_sort_by";
@@ -2656,6 +2657,41 @@
   function saveFbMeta(meta) { try { localStorage.setItem(LS_FB_META, JSON.stringify(meta)); } catch {} }
   function loadPendingDeletes() { try { const r = localStorage.getItem(LS_PENDING_DELETES); return r ? JSON.parse(r) : []; } catch { return []; } }
   function savePendingDeletes(arr) { try { localStorage.setItem(LS_PENDING_DELETES, JSON.stringify([...new Set(arr)])); } catch {} }
+  function loadTombstones() {
+    try {
+      const r = localStorage.getItem(LS_TOMBSTONES);
+      const parsed = r ? JSON.parse(r) : {};
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch { return {}; }
+  }
+  function saveTombstones(map) {
+    try { localStorage.setItem(LS_TOMBSTONES, JSON.stringify(map || {})); } catch {}
+  }
+  function recordTombstone(id, deletedAt = new Date().toISOString()) {
+    if (!id) return;
+    const map = loadTombstones();
+    map[id] = deletedAt;
+    saveTombstones(map);
+  }
+  function mergeTombstoneMaps(a, b) {
+    const out = {};
+    for (const srcMap of [a || {}, b || {}]) {
+      for (const [id, iso] of Object.entries(srcMap)) {
+        if (typeof iso !== "string" || !iso) continue;
+        const prevTs = Date.parse(out[id] || "") || 0;
+        const nextTs = Date.parse(iso) || 0;
+        if (!out[id] || nextTs > prevTs) out[id] = iso;
+      }
+    }
+    return out;
+  }
+  function mapsEqual(a, b) {
+    const ak = Object.keys(a || {});
+    const bk = Object.keys(b || {});
+    if (ak.length !== bk.length) return false;
+    for (const k of ak) if (a[k] !== b[k]) return false;
+    return true;
+  }
 
   function setSyncStatus(status, label) {
     els.topSyncDot.className = "sync-dot" + (status ? ` ${status}` : "");
@@ -2891,6 +2927,27 @@
     if (!res.ok) throw new Error(`カテゴリ同期エラー (${await parseHttpError(res)})`);
   }
 
+  async function fsGetDeletes(cfg, auth) {
+    const url = `${fsBaseUrl(cfg, auth.uid)}/meta/deletes`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${auth.idToken}` } });
+    if (res.status === 404) return {};
+    if (!res.ok) throw new Error(`削除履歴取得エラー (${await parseHttpError(res)})`);
+    const data = await res.json();
+    const f = data.fields || {};
+    const val = fromFsValue(f.map);
+    return val && typeof val === "object" && !Array.isArray(val) ? val : {};
+  }
+
+  async function fsPutDeletes(cfg, auth, map) {
+    const url = `${fsBaseUrl(cfg, auth.uid)}/meta/deletes`;
+    const res = await fetch(url, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${auth.idToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { map: toFsValue(map || {}), updatedAt: toFsValue(new Date().toISOString()) } })
+    });
+    if (!res.ok) throw new Error(`削除履歴同期エラー (${await parseHttpError(res)})`);
+  }
+
   async function syncWithFirebase({ silent = false, skipIfRecent = false } = {}) {
     const cfg = loadFbConfig();
     if (!cfg) {
@@ -2906,35 +2963,60 @@
 
     try {
       const auth = await ensureValidToken(cfg);
-      const pending = loadPendingDeletes();
-      if (pending.length > 0) {
-        for (const delId of pending) await fsDeleteEntry(cfg, auth, delId);
+      const nowIso = new Date().toISOString();
+      const localTombstones = loadTombstones();
+      const legacyPending = loadPendingDeletes();
+      if (legacyPending.length > 0) {
+        for (const delId of legacyPending) {
+          if (!localTombstones[delId]) localTombstones[delId] = nowIso;
+        }
+        saveTombstones(localTombstones);
         savePendingDeletes([]);
       }
 
-      const [remoteEntries, remoteCats] = await Promise.all([
+      const [remoteEntries, remoteCats, remoteDeletes] = await Promise.all([
         fsListEntries(cfg, auth),
-        fsGetCategories(cfg, auth)
+        fsGetCategories(cfg, auth),
+        fsGetDeletes(cfg, auth)
       ]);
 
-      const deletedSet = new Set(loadPendingDeletes());
+      const mergedTombstones = mergeTombstoneMaps(localTombstones, remoteDeletes);
       const localMap = new Map(state.entries.map((e) => [e.id, e]));
       const remoteMap = new Map(remoteEntries.map((e) => [e.id, e]));
       const merged = [];
       const toPush = [];
+      const toDeleteRemote = [];
 
       for (const id of new Set([...localMap.keys(), ...remoteMap.keys()])) {
-        if (deletedSet.has(id)) continue;
         const loc = localMap.get(id);
         const rem = remoteMap.get(id);
+        const delTs = Date.parse(mergedTombstones[id] || "") || 0;
+        const lt = loc ? (Date.parse(loc.updatedAt || loc.createdAt || "") || 0) : 0;
+        const rt = rem ? (Date.parse(rem.updatedAt || rem.createdAt || "") || 0) : 0;
+
+        if (delTs > 0 && delTs >= Math.max(lt, rt)) {
+          if (rem) toDeleteRemote.push(id);
+          continue;
+        }
+        if (delTs > 0 && Math.max(lt, rt) > delTs) {
+          delete mergedTombstones[id];
+        }
+
         if (loc && !rem) { merged.push(loc); toPush.push(loc); }
         else if (!loc && rem) { merged.push(rem); }
         else if (loc && rem) {
-          const lt = Date.parse(loc.updatedAt || "") || 0;
-          const rt = Date.parse(rem.updatedAt || "") || 0;
           if (rt > lt) merged.push(rem);
           else if (lt > rt) { merged.push(loc); toPush.push(loc); }
           else merged.push(loc);
+        }
+      }
+
+      // Prune very old tombstones (>180 days) that no longer exist anywhere
+      const cutoff = Date.now() - 180 * 24 * 60 * 60 * 1000;
+      for (const [id, iso] of Object.entries(mergedTombstones)) {
+        const ts = Date.parse(iso) || 0;
+        if (ts > 0 && ts < cutoff && !localMap.has(id) && !remoteMap.has(id)) {
+          delete mergedTombstones[id];
         }
       }
 
@@ -2961,7 +3043,12 @@
       }
 
       ensureEntryOrders(merged);
+      for (const delId of toDeleteRemote) await fsDeleteEntry(cfg, auth, delId);
       for (const entry of toPush) await fsPutEntry(cfg, auth, entry);
+      if (!mapsEqual(mergedTombstones, remoteDeletes)) {
+        await fsPutDeletes(cfg, auth, mergedTombstones);
+      }
+      saveTombstones(mergedTombstones);
       if (pushCatsNeeded) {
         if (!nextCatsUpdatedAt) nextCatsUpdatedAt = new Date().toISOString();
         await fsPutCategories(cfg, auth, nextCats, nextCatsUpdatedAt);
@@ -3026,17 +3113,21 @@
     }
   }
 
-  async function pushDeleteQuiet(entryId) {
+  async function pushDeleteQuiet(entryId, deletedAt = new Date().toISOString()) {
+    recordTombstone(entryId, deletedAt);
     const cfg = loadFbConfig();
     if (!cfg) return;
     try {
       const auth = await ensureValidToken(cfg);
       await fsDeleteEntry(cfg, auth, entryId);
+      const remoteDeletes = await fsGetDeletes(cfg, auth);
+      const merged = mergeTombstoneMaps(loadTombstones(), remoteDeletes);
+      merged[entryId] = deletedAt;
+      await fsPutDeletes(cfg, auth, merged);
+      saveTombstones(merged);
+      saveFbMeta({ lastSyncAt: new Date().toISOString(), lastError: "" });
       setSyncStatus("ok", "同期");
     } catch (err) {
-      const pending = loadPendingDeletes();
-      pending.push(entryId);
-      savePendingDeletes(pending);
       const msg = err?.message || "削除同期エラー";
       saveFbMeta({ ...loadFbMeta(), lastError: msg });
       setSyncStatus("error", "エラー");
@@ -4700,6 +4791,8 @@
     els.btnConfirmDelete.addEventListener("click", async () => {
       const delId = state.selectedId;
       if (!delId) return;
+      const deletedAt = new Date().toISOString();
+      recordTombstone(delId, deletedAt);
       if (state.db) await idbDelete(STORE_ENTRIES, delId);
       state.entries = state.entries.filter((e) => e.id !== delId);
       state.history = state.history.filter((h) => h !== delId);
@@ -4709,7 +4802,7 @@
       showView("home");
       renderHome();
       showToast("削除しました");
-      if (hasFbConfig()) pushDeleteQuiet(delId);
+      if (hasFbConfig()) pushDeleteQuiet(delId, deletedAt);
     });
 
     // Tag click in detail -> jump home filtered by tag
@@ -4888,6 +4981,7 @@
         localStorage.removeItem(LS_FB_AUTH);
         localStorage.removeItem(LS_FB_META);
         localStorage.removeItem(LS_PENDING_DELETES);
+        localStorage.removeItem(LS_TOMBSTONES);
       } catch {}
       renderSyncDialogFields();
       showToast("接続設定を解除しました");
