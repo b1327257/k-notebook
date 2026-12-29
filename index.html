@@ -1747,7 +1747,6 @@
     }
     .detail-aside {
       position: static;
-      order: -1;
     }
   }
 
@@ -1940,11 +1939,6 @@
                 <div class="source-note hidden" id="sourceNoteDisplay"></div>
                 <a class="source-link-btn hidden" id="sourceUrlLink" href="#" target="_blank" rel="noopener">出典リンクを開く ↗</a>
               </div>
-            </div>
-            <div class="meta-box">
-              <div class="meta-row"><span class="meta-label">カテゴリ</span><span id="metaCategory"></span></div>
-              <div class="meta-row"><span class="meta-label">登録日</span><span id="metaCreated"></span></div>
-              <div class="meta-row"><span class="meta-label">更新日</span><span id="metaUpdated"></span></div>
             </div>
           </aside>
         </div>
@@ -2306,9 +2300,6 @@
     sourceNameDisplay: $("sourceNameDisplay"),
     sourceNoteDisplay: $("sourceNoteDisplay"),
     sourceUrlLink: $("sourceUrlLink"),
-    metaCategory: $("metaCategory"),
-    metaCreated: $("metaCreated"),
-    metaUpdated: $("metaUpdated"),
     editorHeading: $("editorHeading"),
     btnEditorCancel: $("btnEditorCancel"),
     btnEditorCancelMobile: $("btnEditorCancelMobile"),
@@ -3561,7 +3552,6 @@
           if (state.db) await idbPut(STORE_ENTRIES, entry);
           updateLocalCache();
           renderLogs(entry);
-          els.metaUpdated.textContent = formatDate(entry.updatedAt);
           showToast("ログを更新しました");
           if (hasFbConfig()) pushEntryQuiet(entry);
         });
@@ -3586,7 +3576,6 @@
           if (state.db) await idbPut(STORE_ENTRIES, entry);
           updateLocalCache();
           renderLogs(entry);
-          els.metaUpdated.textContent = formatDate(entry.updatedAt);
           showToast("ログを削除しました");
           if (hasFbConfig()) pushEntryQuiet(entry);
         });
@@ -3653,9 +3642,6 @@
       els.sourceUrlLink.classList.add("hidden");
     }
 
-    els.metaCategory.textContent = entry.category;
-    els.metaCreated.textContent = formatDate(entry.createdAt);
-    els.metaUpdated.textContent = formatDate(entry.updatedAt || entry.createdAt);
 
     // Rich Body + TOC
     const rendered = renderRichText(entry.body, !!yt);
@@ -4768,7 +4754,6 @@
       updateLocalCache();
       els.logTextInput.value = "";
       renderLogs(entry);
-      els.metaUpdated.textContent = formatDate(entry.updatedAt);
       showToast("ログを追加しました");
       if (hasFbConfig()) pushEntryQuiet(entry);
     });
