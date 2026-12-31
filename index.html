@@ -4139,6 +4139,14 @@
     renderTagSuggestions();
   }
 
+  function looksLikeOneShotText(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return false;
+    const hasBodyHeader = /^【要点】\s*$/m.test(s);
+    const metaMatches = s.match(/^(?:カテゴリ|ステータス|タグ|出典種別|出典名|URL|補足)\s*[:：]/gm);
+    return hasBodyHeader && Array.isArray(metaMatches) && metaMatches.length >= 2;
+  }
+
   function setEditorMode(mode, { sync = true } = {}) {
     const next = mode === "form" ? "form" : "quick";
     if (sync && state.editorMode !== next) {
@@ -4299,7 +4307,14 @@
       return;
     }
 
-    // Individual form mode
+    // Individual form mode: auto-parse if full one-shot text was pasted into body field
+    if (looksLikeOneShotText(els.inputBody.value)) {
+      const parsedBody = parseOneShotInput(els.inputBody.value);
+      if (parsedBody.items.length >= 1 && parsedBody.items[0].title) {
+        applyDraftToForm(parsedBody.items[0]);
+      }
+    }
+
     const title = els.inputTitle.value.trim();
     if (!title) {
       els.inputTitle.focus();
@@ -5072,6 +5087,16 @@
     els.tabModeQuick.addEventListener("click", () => setEditorMode("quick", { sync: true }));
     els.tabModeForm.addEventListener("click", () => setEditorMode("form", { sync: true }));
     els.quickInput.addEventListener("input", renderQuickPreview);
+    els.inputBody.addEventListener("paste", (e) => {
+      const text = (e.clipboardData || window.clipboardData)?.getData("text/plain") || "";
+      if (!looksLikeOneShotText(text)) return;
+      const parsed = parseOneShotInput(text);
+      if (parsed.items.length >= 1 && parsed.items[0].title) {
+        e.preventDefault();
+        applyDraftToForm(parsed.items[0]);
+        showToast("各項目へ自動で振り分けました");
+      }
+    });
     els.btnQuickCopyPrompt.addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(buildGeminiPrompt()); showToast("プロンプトをコピーしました"); }
       catch { showToast("コピーできませんでした", true); }
